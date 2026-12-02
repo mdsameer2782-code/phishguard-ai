@@ -1,0 +1,39 @@
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Datasets
+data/raw/*
+data/processed/*
+
+# Generated model artifacts
+models/*.joblib
+models/*.pkl
+
+# Frontend
+node_modules/
+.next/
+dist/
+build/
+
+# Logs
+*.log
+
+# IDE and operating system
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Release artifacts
+*.zip

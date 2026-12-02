@@ -1,0 +1,16 @@
+fastapi
+uvicorn[standard]
+pydantic
+pydantic-settings
+pandas
+numpy
+scikit-learn
+joblib
+sqlalchemy
+alembic
+psycopg[binary]
+httpx
+python-dotenv
+tldextract
+rapidfuzz
+pytest
