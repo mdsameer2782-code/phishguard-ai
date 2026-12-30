@@ -76,7 +76,30 @@ export default function ModelsPage() {
   }
 
   useEffect(() => {
-    load();
+    let active = true;
+
+    api<ModelVersion[]>("models")
+      .then((records) => {
+        if (!active) return;
+        setModels(records);
+        setError("");
+        setSelectedId((previous) =>
+          records.some((r) => r.id === previous)
+            ? previous
+            : (records.find((r) => r.is_active) ?? records[0])?.id ?? null
+        );
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError((err as Error).message);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   const model = models.find((r) => r.id === selectedId);

@@ -1,376 +1,198 @@
-﻿# PhishGuard AI v0.5.0
+﻿# PhishGuard AI
 
-An explainable AI-powered phishing URL detection product with
-a REST API, Chromium browser extension and security administration
-console.
+An explainable AI-powered phishing URL detection system featuring a **FastAPI** prediction service, **Random Forest + SHAP** explanations, **Redis** caching & rate limiting, **PostgreSQL** history/policy storage, a **Next.js** admin console, and a **Chromium** browser extension.
 
-Developed for the Cehpoint AI Engineering Internship assessment.
+![CI](https://github.com/mdsameer2782-code/phishguard-ai/actions/workflows/ci.yml/badge.svg)
+![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)
+![Python 3.11](https://img.shields.io/badge/Python-3.11-3776AB.svg)
+![Next.js 16](https://img.shields.io/badge/Next.js-16-000000.svg)
 
-## Features
+---
 
-- Random Forest classifier with 47 URL-based features.
-- SHAP-based human-readable prediction explanations.
-- Brand lookalike detection using edit distance.
-- API key authentication and Redis rate limiting.
-- Redis prediction caching.
-- PostgreSQL prediction history and feedback storage.
-- Administrator-managed domain allowlists and blocklists.
-- Chromium extension with link interception and warning pages.
-- Authenticated administration console.
-- Staff reporting and verified training sample collection.
-- Versioned model retraining and controlled activation.
-- Docker Compose installation.
+## Highlights
 
-## Model Performance
+- **47 URL & brand-lookalike features** (`v3` pipeline): lexical, entropy, structural, punycode, suspicious keyword, and Levenshtein brand-impersonation features.
+- **Explainable verdicts**: SHAP `TreeExplainer` converts per-feature contributions into plain-English risk reasons.
+- **Domain-bias diagnosis & debiasing (`v0.7.0`)**: uncovered that PhiUSIIL's benign split consists of **100% `https://www.` with 0% paths/queries**, causing severe real-world false positives—then built a domain-disjoint evaluation suite and debiased retraining pipeline that cut unseen Tranco benign FPR from **75.3% → 2.3%** while raising synthetic phishing recall from **92.5% → 97.5%**.
+- **Defense-in-depth backend**: API-key auth, admin-key isolation, Redis sliding-window rate limiting (hashed keys), Redis prediction caching (raw URLs never stored in cache), and PostgreSQL allowlist/blocklist policy overrides.
+- **Full-stack product**: unpacked Chromium MV3 extension with link interception & warning pages + authenticated Next.js security console for history, policies, disputed-verdict reporting, and model registry inspection.
+- **Human-in-the-loop retraining**: staff report disputed verdicts → admins verify & label → retraining script builds inactive, versioned candidates with conflict removal and domain-leakage assertions.
 
-| Metric | Result |
-|---|---:|
-| Training samples | 188,121 |
-| Validation samples | 33,625 |
-| Test samples | 33,624 |
-| URL features | 47 |
-| Decision threshold | 0.90 |
-| Test accuracy | 99.24% |
-| Test precision | 100.00% |
-| Test recall | 98.23% |
-| Test F1 score | 99.11% |
-| ROC AUC | 99.84% |
-| Required F1 score | 92.00% |
-
-The model exceeds the required dataset benchmark.
-These results do not establish equivalent real-world performance.
+---
 
 ## Architecture
 
-Chromium Extension
-    -> FastAPI Prediction Service
-        -> Domain Policy Overrides
-        -> Redis Cache
-        -> Random Forest Classifier
-        -> SHAP Explanations
-        -> PostgreSQL
+```mermaid
+flowchart LR
+    EXT["Chromium Extension (MV3)"] -->|"POST /api/v1/predict (X-API-Key)"| API["FastAPI Service"]
+    ADMIN["Next.js Admin Console"] -->|"Authenticated Proxy (X-Admin-Key)"| API
 
-Admin Console
-    -> Authenticated Next.js Proxy
-        -> FastAPI Administration API
-        -> PostgreSQL
+    API --> POLICY["Domain Policies (Allow / Block)"]
+    POLICY --> CACHE["Redis Cache & Rate Limiter"]
+    CACHE --> ML["Random Forest (47 v3 features)"]
+    ML --> SHAP["SHAP TreeExplainer"]
+    API --> DB[("PostgreSQL")]
 
-Retraining Command
-    -> Original Training Dataset
-    -> Reviewed Administrator Samples
-    -> Public Phishing Feed Files
-    -> Inactive Candidate Model
-    -> Evaluation Metrics
+    RETRAIN["ml/training/debiased_retrain.py"] -->|"PhiUSIIL + Tranco + Reviewed Samples"| CAND["Inactive Candidate Model"]
+    CAND --> EVAL["scripts/evaluate_realworld.py"]
+```
 
-## Prerequisites
+---
 
-- Docker Desktop with Docker Compose.
-- Chromium-based browser such as Google Chrome.
-- Internet access for the initial Docker image build.
-- Python 3 for the optional local test page and utility scripts.
-- Available local ports 8000 and 3000.
+## Model Evolution & Real-World Evaluation
 
-## Installation
+The PhiUSIIL dataset benchmark alone hides a major distribution shift: **100%** of PhiUSIIL benign training URLs start with `https://www.` and **0%** contain paths, queries, or trailing slashes. To measure real-world behavior honestly, [evaluate_realworld.py](scripts/evaluate_realworld.py) evaluates models across both untouched PhiUSIIL `test.csv` and a domain-disjoint real-world suite ([realworld_eval.csv](docs/realworld_eval.csv), zero live malicious URLs):
 
-Extract the release ZIP and open PowerShell in the project directory.
+| Metric | `v0.5.0` (release, `thr=0.90`) | `v0.7.0` (debiased candidate, `thr=0.50`) |
+|---|---:|---:|
+| **Tranco unseen benign FPR** (300 URLs) | 226/300 (75.3%) | **7/300 (2.3%)** |
+| **Day 4 benign diagnostic FPR** (20 URLs) | 8/20 (40.0%) | **3/20 (15.0%)** |
+| **Everyday benign FPR** (20 URLs) | 19/20 (95.0%) | **8/20 (40.0%)** |
+| **HTTP benign FPR** (10 URLs) | 10/10 (100.0%) | **3/10 (30.0%)** |
+| **Synthetic phishing recall** (40 `.example` URLs) | 37/40 (92.5%) | **39/40 (97.5%)** |
+| **Phishing `https+www+path` recall** (181 URLs) | 52.5% | **68.5%** |
+| **PhiUSIIL held-out test F1** (target ≥ 0.92) | 0.9911 | **0.9412** |
+| **PhiUSIIL test ROC-AUC** | 0.9984 | **0.9854** |
 
-Create the environment configuration:
+> **Known finding in `v0.7.0`:** 10 of the 11 remaining benign false positives across Day 4 and everyday benign slices occur on official brand domains (`google.com`, `microsoft.com`, `amazon.com`, `github.com`, `paypal.com`, `linkedin.com`). In `train.csv`, `google.com` contains **782 abused phishing URLs** (mostly `docs.google.com`, `sites.google.com`, and `storage.cloud.google.com`) vs. **0 benign URLs**, causing `official_brand_domain` to appear 235× more frequently in phishing rows. See [MODEL_CARD.md](docs/MODEL_CARD.md) for details.
 
-    Copy-Item .env.example .env
+---
 
-Open the configuration:
+## Quick Start
 
-    notepad .env
+### Prerequisites
 
-Replace the placeholder values for:
+- Docker Desktop with Docker Compose
+- Python 3.11+ (for training/retraining or local scripts)
+- Chromium-based browser (for loading the unpacked extension)
+- Local ports `8000` (API) and `3000` (Admin Console)
 
-- POSTGRES_PASSWORD
-- PREDICTION_API_KEY
-- ADMIN_API_KEY
-- ADMIN_CONSOLE_PASSWORD
+### 1. Clone and configure
 
-Use different, strong random secrets for each setting.
+```powershell
+git clone https://github.com/mdsameer2782-code/phishguard-ai.git
+cd phishguard-ai
+Copy-Item .env.example .env
+```
 
-Use a hexadecimal PostgreSQL password to avoid connection-string
-encoding problems. Update DATABASE_URL with the same password.
+Edit `.env` and replace the placeholder secrets (`POSTGRES_PASSWORD`, `PREDICTION_API_KEY`, `ADMIN_API_KEY`, `ADMIN_CONSOLE_PASSWORD`) with strong random values. Use a hex string for `POSTGRES_PASSWORD` and update `DATABASE_URL` to match.
 
-Keep the release model configuration:
+### 2. Provide a model artifact
 
-    MODEL_PATH=models/release_v0.5.0.joblib
-    PHISHING_THRESHOLD=0.90
+Trained `models/*.joblib` files and raw datasets are excluded from Git (see `.gitignore`). To generate a model locally:
 
-Start the application:
+1. Download the [UCI PhiUSIIL Phishing URL Dataset](https://archive.ics.uci.edu/dataset/967/phiusiil+phishing+url+dataset) into `data/raw/phiusiil/PhiUSIIL_Phishing_URL_Dataset.csv`.
+2. Optionally download the [Tranco Top-1M list](https://tranco-list.eu/) into `data/raw/tranco/top-1m.csv` for debiased augmentation.
+3. Run preprocessing and training:
 
-    docker compose up -d --build
+```powershell
+python -m scripts.preprocess_datasets
+python -m ml.training.debiased_retrain
+```
 
-Check container status:
+4. Compare against any other artifact on both PhiUSIIL and the domain-disjoint real-world suite:
 
-    docker compose ps
+```powershell
+python -m scripts.evaluate_realworld candidate_v0.7.0.joblib --output docs/comparison.json
+```
 
-Verify the API:
+Update `MODEL_PATH` and `PHISHING_THRESHOLD` in `.env` to point at your selected registered model artifact.
 
-    Invoke-RestMethod http://127.0.0.1:8000/health
+### 3. Launch the stack
 
-The database, initial policies and model registry are initialized
-during API startup.
+```powershell
+docker compose up -d --build
+docker compose ps
+Invoke-RestMethod http://127.0.0.1:8000/health
+```
 
-## Application URLs
+- **API**: http://127.0.0.1:8000
+- **Interactive OpenAPI Docs**: http://127.0.0.1:8000/docs
+- **Admin Console**: http://127.0.0.1:3000 (username `admin`, password from `ADMIN_CONSOLE_PASSWORD`)
 
-- API: http://127.0.0.1:8000
-- API documentation: http://127.0.0.1:8000/docs
-- Health endpoint: http://127.0.0.1:8000/health
-- Admin console: http://127.0.0.1:3000
+### 4. Load the browser extension
 
-An optional development verification override uses ports
-8002 and 3002 instead.
+1. Open `chrome://extensions` and enable **Developer mode**.
+2. Click **Load unpacked** and select `browser-extension/`.
+3. Open extension **Options**, set API URL to `http://127.0.0.1:8000`, enter `PREDICTION_API_KEY`, and save.
 
-## Browser Extension Installation
-
-1. Open chrome://extensions.
-2. Enable Developer mode.
-3. Select Load unpacked.
-4. Select the browser-extension directory.
-5. Open the extension options.
-6. Configure the API URL as http://127.0.0.1:8000.
-7. Enter the configured PREDICTION_API_KEY.
-8. Save the configuration.
-
-For the verification deployment, use port 8002 instead.
-
-The extension is distributed as unpacked Chromium extension source.
-
-## Using the Product
-
-Open a supported HTTP or HTTPS link.
-
-The extension checks supported link clicks and displays a warning
-when a URL is classified as phishing or matches a blocklist entry.
-
-Warning pages display the domain, decision source and explanations.
-
-Use Return to safety to leave the warning page.
-
-Use Report incorrect detection to submit a disputed verdict.
-
-## Safe Demonstration URLs
-
-- https://example.com
-- https://www.google.com/search?q=python
-- https://blocked-phishing.example/login
-
-The blocked .example domain is a reserved synthetic test fixture.
-Do not visit live phishing websites for demonstration purposes.
-
-A local browser test page is available in docs/browser-test.
+---
 
 ## API Usage
 
-The prediction endpoint is:
+### Predict URL
 
-    POST /api/v1/predict
+```http
+POST /api/v1/predict
+X-API-Key: <PREDICTION_API_KEY>
+Content-Type: application/json
 
-Required request header:
+{"url": "https://example.com"}
+```
 
-    X-API-Key: configured staff API key
+Returns `verdict`, `phishing_score`, `threshold`, `model_version`, `decision_source` (`allowlist` | `blocklist` | `model`), plain-English `reasons`, SHAP `feature_contributions`, `cache_hit`, and `check_id`.
 
-Example JSON request:
+### Safe test URLs
 
-    {"url": "https://example.com"}
+- `https://example.com` (default allowlist fixture)
+- `https://www.google.com/search?q=python`
+- `https://blocked-phishing.example/login` (default blocklist fixture)
 
-Responses include the verdict, decision source, explanations,
-model version where applicable and prediction check identifier.
+A local test page is available at [docs/browser-test/index.html](docs/browser-test/index.html).
 
-Administrative endpoints require X-Admin-Key.
-
-See the interactive API documentation for endpoint schemas.
-
-## Administration Console
-
-Open http://127.0.0.1:3000.
-
-Username: admin
-
-Password: the configured ADMIN_CONSOLE_PASSWORD.
-
-Available sections:
-
-- Dashboard and top flagged domains.
-- Prediction history.
-- Domain policy management.
-- Staff reports.
-- Model metrics and version information.
-
-Administrator credentials are separate from the staff API key.
-
-The console is intended for local use. Remote deployment requires
-HTTPS and additional production access controls.
-
-## Training Review Workflow
-
-Staff can report disputed predictions.
-
-Administrators can independently verify a reported URL and select
-Review for training.
-
-Labels:
-
-- 0: Benign.
-- 1: Phishing.
-
-A verification note is required.
-
-Reports are not automatically treated as training labels.
-Do not submit confidential URLs, credentials, private identifiers
-or synthetic demonstration fixtures as real training data.
-
-## Retraining
-
-The original processed datasets are included in data/processed.
-
-The retraining command supports reviewed database samples and
-local public phishing feed files.
-
-Public feed files must contain one verified phishing URL per line.
-
-From PowerShell, with Docker services running:
-
-    docker compose run --rm --no-deps -v "${PWD}:/app" -v "${PWD}/models:/app/models" api python -m scripts.retrain --version 0.7.0
-
-To include a locally downloaded feed, add:
-
-    --feed data/feeds/phishing_urls.txt
-
-Use a new model version for each training run.
-
-The command removes conflicting labels, filters evaluation-domain
-overlap and saves a candidate artifact and evaluation metrics.
-
-Candidates are not automatically activated.
-
-The v0.6.0 retraining execution completed successfully using the
-existing training dataset. Feed parsing and administrator sample
-storage were tested separately.
-
-## Model Activation and Rollback
-
-The release uses model v0.5.0.
-
-Previous registered artifacts are preserved.
-
-To switch to an existing registered model, stop the API, update
-MODEL_PATH and PHISHING_THRESHOLD in .env, then recreate the API:
-
-    docker compose stop api
-    docker compose up -d --force-recreate api
-
-Startup synchronization checks the registered model version,
-threshold and minimum benchmark F1 score.
-
-Verify the model registry and API health after switching.
-
-Newly trained candidates must be reviewed and registered before
-deployment.
-
-Only load trusted model artifacts. Joblib artifacts are executable
-serialization formats.
+---
 
 ## Testing
 
-The final regression suite recorded:
+GitHub Actions CI (`.github/workflows/ci.yml`) runs automatically on every push and PR:
 
-- 96 backend tests passed.
-- Zero failed tests.
-- TypeScript compilation passed.
-- All five extension JavaScript files passed syntax validation.
-- Browser warning and report submission verified.
-- Administrator training review verified.
-- Docker deployment and model synchronization verified.
+- **Backend & ML unit tests**: `pytest` on feature extraction, domain policies, cache isolation/privacy, rate limiting, and retraining feed validation (no external services required).
+- **Admin Console**: `tsc --noEmit` and `eslint`.
+- **Browser Extension**: `node --check` syntax validation on all 5 JS files + `manifest.json` validation.
 
-The backend regression suite used the original v0.2.0 model for
-compatibility with existing test expectations. The v0.5.0 release
-model was evaluated separately.
+To run the core checks locally:
 
-Test evidence is available in docs/.
+```powershell
+python -m pytest tests/unit/test_brand_features.py tests/unit/test_domain_policies.py tests/unit/test_retraining.py -q
+```
 
-## Dataset
+---
 
-The classifier uses the PhiUSIIL Phishing URL dataset from
-the UCI Machine Learning Repository.
+## Repository Structure
 
-https://archive.ics.uci.edu/dataset/967/phiusiil+phishing+url+dataset
+```text
+phishguard-ai/
+├── backend/            # FastAPI service, auth, rate limiting, Redis cache, SHAP explanations, DB models
+├── ml/
+│   ├── features/       # Baseline, advanced, brand lookalike, and v3 (47-feature) extractors
+│   └── training/       # Baseline, final, augmented, and debiased retraining pipelines
+├── admin-console/      # Authenticated Next.js 16 + TypeScript + Tailwind security console
+├── browser-extension/  # Chromium MV3 extension with link interception & warning pages
+├── scripts/            # Preprocessing, real-world evaluation, retraining, and DB setup utilities
+├── tests/              # Unit and integration tests
+├── docs/               # Model card, reports, real-world eval suite, and comparison JSONs
+├── models/             # Versioned metrics JSONs (*.joblib artifacts are gitignored)
+├── .github/workflows/  # CI workflow
+└── docker-compose.yml  # Postgres 17, Redis 7, FastAPI API, Next.js console
+```
 
-URL duplicates and conflicting labels were removed.
-
-Training, validation and test partitions were separated by
-registered domain.
-
-Synthetic benign URL paths were added to the training partition
-to reduce dataset bias.
-
-Raw dataset archives are excluded from the release.
+---
 
 ## Known Limitations
 
-- URL-only classification cannot inspect webpage content.
-- Optional sandboxed webpage fetching is not implemented.
-- A small diagnostic containing 20 presumed benign URLs produced
-  eight false positives at the release threshold.
-- The resulting 40% diagnostic false-positive rate is a significant
-  limitation despite strong dataset benchmark results.
-- Independent real-world validation remains necessary.
-- The existing test partition was reused during model development.
-- Model scores are estimates, not guaranteed probabilities of safety.
-- Browser interception covers supported ordinary link clicks.
-- Direct navigation and unsupported navigation mechanisms may
-  initiate requests before a warning is displayed.
-- Browser warnings do not guarantee that a destination was never
-  contacted.
-- Actual public-feed retraining with nonempty feed inputs has not
-  been verified end to end.
-- The API receives full URLs for classification. Stored prediction
-  history is reduced to the URL origin.
-- The product is an assessment release, not a production-certified
-  security system.
+- URL-only analysis does not inspect rendered webpage content or perform sandboxed fetching.
+- Official brand domains abused for free hosting/forms (`docs.google.com`, `sites.google.com`, `storage.cloud.google.com`) create class imbalance in PhiUSIIL (see [MODEL_CARD.md](docs/MODEL_CARD.md)).
+- Browser interception covers supported ordinary link clicks; direct navigation and some scripted redirects may contact destinations before warning.
+- Model scores are uncalibrated Random Forest probabilities, not guaranteed safety probabilities.
+- Nonempty external phishing-feed retraining requires further end-to-end validation.
+- Assessment/portfolio project—not production-certified security software.
 
-## Troubleshooting
+---
 
-Docker unavailable:
-Start Docker Desktop and wait for the engine.
+## License
 
-API unavailable:
-Check docker compose ps and docker compose logs api.
-
-Admin authentication failure:
-Check ADMIN_CONSOLE_PASSWORD and restart the console after changes.
-
-Extension cannot connect:
-Check the configured API URL, staff API key and API health.
-
-Port conflict:
-Stop conflicting development services or use the verification
-Compose override.
-
-Model startup failure:
-Check MODEL_PATH, registered model version and artifact availability.
-
-## Uninstallation
-
-Remove the extension from chrome://extensions.
-
-Stop the application:
-
-    docker compose down
-
-To permanently delete application database volumes as well:
-
-    docker compose down -v
-
-Warning: the second command permanently removes stored application
-data for this Compose project.
+Released under the [MIT License](LICENSE).
 
 ## Author
 
-Mohammad Sameer
-
-AI Engineering Internship Assessment - Cehpoint
-December 2026
+**Mohammad Sameer** — [GitHub](https://github.com/mdsameer2782-code)

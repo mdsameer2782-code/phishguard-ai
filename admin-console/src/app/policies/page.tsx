@@ -36,7 +36,24 @@ export default function PoliciesPage() {
   }
 
   useEffect(() => {
-    load();
+    let active = true;
+
+    api<Policy[]>("policies")
+      .then((result) => {
+        if (!active) return;
+        setRecords(result);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError((err as Error).message);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   function reset() {

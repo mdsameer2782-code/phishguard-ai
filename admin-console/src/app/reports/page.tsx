@@ -46,8 +46,25 @@ export default function ReportsPage() {
   }, [page]);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    let active = true;
+
+    api<Report[]>(`reports?limit=${PAGE_SIZE}&offset=${page * PAGE_SIZE}`)
+      .then((result) => {
+        if (!active) return;
+        setReports(result);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError((err as Error).message);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [page]);
 
   async function reviewSample(report: Report) {
     const url = window.prompt(

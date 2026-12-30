@@ -48,8 +48,33 @@ export default function HistoryPage() {
   }, [page, verdict]);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    let active = true;
+
+    const query = new URLSearchParams({
+      limit: String(PAGE_SIZE),
+      offset: String(page * PAGE_SIZE),
+    });
+
+    if (verdict) query.set("verdict", verdict);
+
+    api<Prediction[]>(`history?${query}`)
+      .then((result) => {
+        if (!active) return;
+        setRecords(result);
+        setError("");
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError((err as Error).message);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [page, verdict]);
 
   return (
     <>

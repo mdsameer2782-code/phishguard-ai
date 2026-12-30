@@ -36,7 +36,22 @@ export default function DashboardPage() {
   }
 
   useEffect(() => {
-    load();
+    let active = true;
+
+    api<Dashboard>("dashboard")
+      .then((result) => {
+        if (!active) return;
+        setData(result);
+        setError("");
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError((err as Error).message);
+      });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   const stats = data
