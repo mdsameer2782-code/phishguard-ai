@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>PhishGuard AI Settings</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <main>
+        <h1>PhishGuard AI Settings</h1>
+
+        <p>Enter the staff API key provided by your administrator.</p>
+
+        <label for="api-url">Detection server address</label>
+        <input
+            id="api-url"
+            type="url"
+            placeholder="https://phishguard.company.example"
+            value="http://127.0.0.1:8000"
+        >
+
+        <label for="api-key">Staff API key</label>
+
+        <input
+            id="api-key"
+            type="password"
+            autocomplete="off"
+            placeholder="Enter API key"
+        >
+
+        <button id="save">Save settings</button>
+        <button id="clear">Remove key</button>
+
+        <p id="message" role="status"></p>
+    </main>
+
+    <script src="options.js"></script>
+</body>
+</html>

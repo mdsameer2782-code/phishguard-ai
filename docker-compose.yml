@@ -1,0 +1,67 @@
+name: phishguard
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: phishguard
+      POSTGRES_USER: phishguard
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U phishguard -d phishguard"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+  redis:
+    image: redis:7-alpine
+    command: redis-server --maxmemory 128mb --maxmemory-policy volatile-lru
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.day2
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://phishguard:${POSTGRES_PASSWORD}@postgres:5432/phishguard
+      REDIS_URL: redis://redis:6379/0
+    volumes:
+      - ./backend:/app/backend:ro
+      - ./ml:/app/ml:ro
+      - ./scripts:/app/scripts:ro
+      - ./models:/app/models:ro
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: >
+      sh -c "python -m scripts.init_database &&
+      python -m scripts.seed_database && python -m scripts.register_release_models && python -m scripts.sync_active_model &&
+      python -m uvicorn backend.app.main:app
+      --host 0.0.0.0 --port 8000"
+
+  console:
+    build:
+      context: ./admin-console
+    environment:
+      BACKEND_URL: http://api:8000
+      ADMIN_API_KEY: ${ADMIN_API_KEY:?Set ADMIN_API_KEY}
+      ADMIN_CONSOLE_PASSWORD: ${ADMIN_CONSOLE_PASSWORD:?Set ADMIN_CONSOLE_PASSWORD}
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      - api
+
+volumes:
+  postgres_data:

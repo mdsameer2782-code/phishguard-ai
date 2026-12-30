@@ -1,0 +1,41 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>PhishGuard Security Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 700px;
+            margin: 80px auto;
+            background: #f1f5f9;
+            color: #172554;
+        }
+        a {
+            display: block;
+            padding: 20px;
+            margin: 20px 0;
+            background: white;
+            border-radius: 10px;
+            border: 1px solid #cbd5e1;
+        }
+    </style>
+</head>
+<body>
+    <h1>PhishGuard AI Security Test</h1>
+    <p>Pre-navigation protection verification</p>
+
+    <a href="https://example.com">
+        Test 1: Benign website
+    </a>
+
+    <a href="https://blocked-phishing.example/login">
+        Test 2: Block-listed website
+    </a>
+
+    <a href="https://blocked-phishing.example/login"
+       target="_blank">
+        Test 3: Block-listed website in new tab
+    </a>
+</body>
+</html>

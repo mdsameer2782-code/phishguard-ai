@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>PhishGuard AI</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="popup">
+    <header>
+        <h1>PhishGuard AI</h1>
+        <p>Intelligent phishing protection</p>
+    </header>
+
+    <main>
+        <div id="status" class="status neutral">
+            Checking protection status...
+        </div>
+
+        <p id="current-url" class="url"></p>
+
+        <div id="score"></div>
+
+        <h3>Detection reasons</h3>
+        <ul id="reasons"></ul>
+
+        <button id="scan">Scan current page</button>
+
+        <p id="message"></p>
+    </main>
+
+    <footer>PhishGuard AI | v0.3.0</footer>
+
+    <script src="popup.js"></script>
+</body>
+</html>

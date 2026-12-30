@@ -1,0 +1,60 @@
+{
+    "version": "0.4.0",
+    "status": "candidate",
+    "is_active": false,
+    "feature_count": 47,
+    "threshold": 0.5,
+    "original_training_samples": 168121,
+    "synthetic_benign_samples": 20000,
+    "total_training_samples": 188121,
+    "validation": {
+        "samples": 33625,
+        "accuracy": 0.9974721189591078,
+        "precision": 0.9997199467898901,
+        "recall": 0.9943593314763232,
+        "f1": 0.9970324337534476,
+        "roc_auc": 0.9982472345464627,
+        "confusion_matrix": [
+            [
+                19261,
+                4
+            ],
+            [
+                81,
+                14279
+            ]
+        ]
+    },
+    "held_out_test": {
+        "samples": 33624,
+        "accuracy": 0.9976207470854151,
+        "precision": 0.9995801847187238,
+        "recall": 0.9948467966573816,
+        "f1": 0.9972078737958956,
+        "roc_auc": 0.9983772771848018,
+        "confusion_matrix": [
+            [
+                19258,
+                6
+            ],
+            [
+                74,
+                14286
+            ]
+        ]
+    },
+    "active_model_benign_diagnostic": {
+        "samples": 20,
+        "false_positives": 16,
+        "false_positive_rate": 0.8
+    },
+    "candidate_benign_diagnostic": {
+        "samples": 20,
+        "false_positives": 11,
+        "false_positive_rate": 0.55
+    },
+    "acceptance_target_f1": 0.92,
+    "acceptance_target_met": true,
+    "sklearn_version": "1.9.1",
+    "elapsed_seconds": 77.75
+}

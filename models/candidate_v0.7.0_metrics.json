@@ -1,0 +1,120 @@
+{
+  "version": "0.7.0",
+  "status": "candidate",
+  "is_active": false,
+  "selected_model": "debiased_random_forest",
+  "feature_count": 47,
+  "feature_pipeline": "v3",
+  "threshold": 0.5,
+  "data_stats": {
+    "phishing_rows": 71800,
+    "benign_rows": 128531,
+    "orig_benign_domains": 94337,
+    "tranco_benign_domains_added": 20000,
+    "brand_urls_added": 7,
+    "conflicting_urls_removed": 0,
+    "total_training_rows": 200331
+  },
+  "validation": {
+    "samples": 33625,
+    "accuracy": 0.9531003717472118,
+    "precision": 0.9593904980953065,
+    "recall": 0.9295264623955432,
+    "f1": 0.944222402999328,
+    "roc_auc": 0.9859462329754987,
+    "confusion_matrix": [
+      [
+        18700,
+        565
+      ],
+      [
+        1012,
+        13348
+      ]
+    ]
+  },
+  "held_out_test": {
+    "samples": 33624,
+    "accuracy": 0.9506602426837973,
+    "precision": 0.9588180044794451,
+    "recall": 0.9241643454038997,
+    "f1": 0.9411722988546506,
+    "roc_auc": 0.9854291676740252,
+    "confusion_matrix": [
+      [
+        18694,
+        570
+      ],
+      [
+        1089,
+        13271
+      ]
+    ]
+  },
+  "top_features": [
+    {
+      "feature": "is_https",
+      "importance": 0.2465
+    },
+    {
+      "feature": "tld_length",
+      "importance": 0.0888
+    },
+    {
+      "feature": "hostname_digit_ratio",
+      "importance": 0.0651
+    },
+    {
+      "feature": "subdomain_count",
+      "importance": 0.0518
+    },
+    {
+      "feature": "hostname_length",
+      "importance": 0.0484
+    },
+    {
+      "feature": "path_length",
+      "importance": 0.0412
+    },
+    {
+      "feature": "digit_count",
+      "importance": 0.0333
+    },
+    {
+      "feature": "url_length",
+      "importance": 0.0331
+    },
+    {
+      "feature": "digit_ratio",
+      "importance": 0.0323
+    },
+    {
+      "feature": "dot_count",
+      "importance": 0.0309
+    },
+    {
+      "feature": "path_entropy",
+      "importance": 0.03
+    },
+    {
+      "feature": "max_repeated_character_length",
+      "importance": 0.0268
+    },
+    {
+      "feature": "hostname_entropy",
+      "importance": 0.0266
+    },
+    {
+      "feature": "slash_count",
+      "importance": 0.0247
+    },
+    {
+      "feature": "registered_domain_length",
+      "importance": 0.024
+    }
+  ],
+  "acceptance_target_f1": 0.92,
+  "acceptance_target_met": true,
+  "sklearn_version": "1.9.1",
+  "elapsed_seconds": 174.19
+}

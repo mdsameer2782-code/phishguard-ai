@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>PhishGuard AI - Security Warning</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="warning-page">
+    <main class="warning-card">
+        <div class="brand">PHISHGUARD AI / SECURITY</div>
+
+        <div class="warning-icon">!</div>
+
+        <h1>Potential phishing website</h1>
+
+        <p>This website has been flagged by PhishGuard AI.
+        Avoid entering passwords, payment details or personal information.</p>
+
+        <div class="url" id="blocked-url"></div>
+
+        <div id="risk-score" class="risk-score"></div>
+
+        <section>
+            <h2>Why was this website flagged?</h2>
+            <ul id="warning-reasons"></ul>
+        </section>
+
+        <p id="decision-source"></p>
+
+        <button id="safe-back">Return to safety</button>
+
+        <button id="report" class="secondary">
+            Report incorrect detection
+        </button>
+
+        <p id="report-message" role="status"></p>
+
+        <footer>Protected by PhishGuard AI</footer>
+    </main>
+
+    <script src="warning.js"></script>
+</body>
+</html>

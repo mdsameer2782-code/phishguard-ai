@@ -1,0 +1,27 @@
+{
+    "model": "HistGradientBoostingClassifier",
+    "version": "0.1.0",
+    "training_samples": 168121,
+    "feature_count": 26,
+    "threshold": 0.5,
+    "validation": {
+        "samples": 33625,
+        "accuracy": 0.9962527881040892,
+        "precision": 0.9995788291450232,
+        "recall": 0.9916434540389972,
+        "f1": 0.9955953296511222,
+        "roc_auc": 0.9981268475817778,
+        "confusion_matrix": [
+            [
+                19259,
+                6
+            ],
+            [
+                120,
+                14240
+            ]
+        ]
+    },
+    "training_seconds": 13.68,
+    "sklearn_version": "1.9.1"
+}

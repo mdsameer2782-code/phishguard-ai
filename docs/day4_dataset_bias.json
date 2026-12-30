@@ -1,0 +1,20 @@
+{
+    "benign": {
+        "samples": 96321,
+        "mean_url_length": 27.23,
+        "median_url_length": 27.0,
+        "mean_path_length": 0.0,
+        "mean_query_length": 0.0,
+        "urls_with_paths_percent": 0.0,
+        "urls_with_queries_percent": 0.0
+    },
+    "phishing": {
+        "samples": 71800,
+        "mean_url_length": 46.89,
+        "median_url_length": 34.0,
+        "mean_path_length": 8.76,
+        "mean_query_length": 5.59,
+        "urls_with_paths_percent": 28.06,
+        "urls_with_queries_percent": 6.32
+    }
+}

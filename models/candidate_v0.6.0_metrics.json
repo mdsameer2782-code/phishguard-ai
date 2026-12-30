@@ -1,0 +1,55 @@
+{
+    "version": "0.6.0",
+    "status": "candidate",
+    "is_active": false,
+    "selected_model": "reviewed_random_forest",
+    "feature_count": 47,
+    "threshold": 0.9,
+    "training_samples": 188121,
+    "validation_samples": 33625,
+    "test_samples": 33624,
+    "reviewed_samples_received": 0,
+    "feed_samples_received": 0,
+    "additional_samples_after_domain_filter": 0,
+    "conflicting_urls_removed": 0,
+    "validation": {
+        "samples": 33625,
+        "accuracy": 0.9915241635687733,
+        "precision": 1.0,
+        "recall": 0.9801532033426184,
+        "f1": 0.9899771408475471,
+        "roc_auc": 0.9982472345464628,
+        "confusion_matrix": [
+            [
+                19265,
+                0
+            ],
+            [
+                285,
+                14075
+            ]
+        ]
+    },
+    "held_out_test": {
+        "samples": 33624,
+        "accuracy": 0.9924458719961932,
+        "precision": 1.0,
+        "recall": 0.9823119777158774,
+        "f1": 0.9910770744045528,
+        "roc_auc": 0.9983772771848018,
+        "confusion_matrix": [
+            [
+                19264,
+                0
+            ],
+            [
+                254,
+                14106
+            ]
+        ]
+    },
+    "acceptance_target_f1": 0.92,
+    "acceptance_target_met": true,
+    "sklearn_version": "1.9.1",
+    "comparison": []
+}

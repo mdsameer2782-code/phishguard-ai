@@ -1,0 +1,8 @@
+{
+    "allowlist": [
+        "example.com"
+    ],
+    "blocklist": [
+        "blocked-phishing.example"
+    ]
+}
